@@ -1,0 +1,64 @@
+@host = http://localhost:3000/v1
+
+### 1. GET /v1/equipments?page=1&limit=3 -> 200
+GET {{host}}/equipments?page=1&limit=3
+
+### 2. GET /v1/equipments?type=camera&status=available -> 200
+GET {{host}}/equipments?type=camera&status=available
+
+### 3. GET /v1/equipments?page=0 -> 400
+GET {{host}}/equipments?page=0
+
+### 4. GET /v1/equipments?limit=100 -> 400
+GET {{host}}/equipments?limit=100
+
+### 5. GET /v1/equipments?type=drone -> 400
+GET {{host}}/equipments?type=drone
+
+### 6. GET /v1/equipments/search?q= -> 400
+GET {{host}}/equipments/search?q=
+
+### 7. POST /v1/equipments (ข้อมูลไม่ครบ/ค่าเกินช่วง) -> 400
+POST {{host}}/equipments
+Content-Type: application/json
+
+{
+  "name": "ชุดทดสอบ",
+  "type": "camera",
+  "status": "available",
+  "pricePerDay": 99999,
+  "year": 2567
+}
+
+### 8. POST /v1/equipments (แอบส่ง id: 1 มาด้วย) -> 201 (id ถูกตัดทิ้ง ได้ id: 11)
+POST {{host}}/equipments
+Content-Type: application/json
+
+{
+  "id": 1,
+  "name": "Tripod Pro",
+  "type": "camera",
+  "status": "available",
+  "pricePerDay": 250,
+  "year": 2567
+}
+
+### 9. PATCH /v1/equipments/1 ด้วย Body {} -> 400
+PATCH {{host}}/equipments/1
+Content-Type: application/json
+
+{}
+
+### 10. PATCH /v1/equipments/1 ด้วย { "id": 99 } -> 400
+PATCH {{host}}/equipments/1
+Content-Type: application/json
+
+{
+  "id": 99
+}
+
+### 11. GET /v1/equipments/abc -> 400
+GET {{host}}/equipments/abc
+
+### 12. GET /v1/equipments/99 -> 404
+GET {{host}}/equipments/99

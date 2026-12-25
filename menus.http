@@ -1,0 +1,121 @@
+@host = http://localhost:3000/v1
+@baseUrl = {{host}}/menus
+
+### 1. GET รายการหน้าแรก (หลัง seed) -> 200
+GET {{baseUrl}}?page=1&limit=3
+
+### 2. GET กรองตามร้านและราคาสูงสุด -> 200
+GET {{baseUrl}}?shop=ครัวเจ๊เล็ก&maxPrice=80
+
+### 3. GET ค้นหาจากชื่อหรือร้าน -> 200
+GET {{baseUrl}}/search?q=กะเพรา
+
+### 4. GET query ผิด (maxPrice ติดลบ / page=0 / limit=100 / q ว่าง) -> 400
+GET {{baseUrl}}?maxPrice=-5
+###
+GET {{baseUrl}}?page=0
+###
+GET {{baseUrl}}?limit=100
+###
+GET {{baseUrl}}/search?q=
+
+### 5. GET param ผิดรูปแบบ -> 400
+GET {{baseUrl}}/abc
+
+### 6. POST body ผิดกฎ (price ต่ำกว่า 10, spicyLevel เกิน 5) -> 400
+POST {{baseUrl}}
+Content-Type: application/json
+
+{
+  "sku": "MENU-BAD-01",
+  "name": "เมนูทดสอบ",
+  "shop": "ร้านทดสอบ",
+  "category": "food",
+  "price": 5,
+  "spicyLevel": 9
+}
+
+### 7. POST กฎหมวด (drink แต่ spicyLevel ไม่ใช่ 0) -> 400
+POST {{baseUrl}}
+Content-Type: application/json
+
+{
+  "sku": "MENU-BAD-02",
+  "name": "ชาเย็นเผ็ด",
+  "shop": "คาเฟ่หลังมอ",
+  "category": "drink",
+  "price": 45,
+  "spicyLevel": 1
+}
+
+### 8. POST สร้างเมนูใหม่ (sku + price ทศนิยม 2 ตำแหน่ง) -> 201
+# @name createMenu73
+POST {{baseUrl}}
+Content-Type: application/json
+
+{
+  "sku": "MENU-901",
+  "name": "กะเพราทะเลไข่ดาว",
+  "shop": "ครัวเจ๊เล็ก",
+  "category": "food",
+  "price": 85.5,
+  "spicyLevel": 3
+}
+
+### 9. POST ซ้ำ sku เดิม -> 409 (errors[].field = "sku")
+POST {{baseUrl}}
+Content-Type: application/json
+
+{
+  "sku": "MENU-901",
+  "name": "กะเพราทะเลซ้ำ",
+  "shop": "ครัวเจ๊เล็ก",
+  "category": "food",
+  "price": 85,
+  "spicyLevel": 2
+}
+
+### 10. GET อ่านรายการที่เพิ่งสร้าง -> 200 (ตรวจ price เป็น number)
+GET {{baseUrl}}/{{createMenu73.response.body.$.id}}
+
+### 11. PATCH แก้ไขรายการที่เพิ่งสร้าง -> 200
+PATCH {{baseUrl}}/{{createMenu73.response.body.$.id}}
+Content-Type: application/json
+
+{
+  "price": 90.25,
+  "spicyLevel": 4
+}
+
+### 12. PATCH body ว่าง / แอบส่ง id -> 400
+PATCH {{baseUrl}}/1
+Content-Type: application/json
+
+{}
+###
+PATCH {{baseUrl}}/1
+Content-Type: application/json
+
+{
+  "id": 99
+}
+
+### 13. PATCH รายการที่ไม่มีอยู่ -> 404 (ไม่ใช่ 500)
+PATCH {{baseUrl}}/999999
+Content-Type: application/json
+
+{
+  "price": 75
+}
+
+### 14. GET รายการที่ไม่มีอยู่ -> 404
+GET {{baseUrl}}/999999
+
+### 15. DELETE ลบรายการที่เพิ่งสร้าง -> 204
+DELETE {{baseUrl}}/{{createMenu73.response.body.$.id}}
+
+### 16. GET อ่านซ้ำหลังลบ -> 404
+GET {{baseUrl}}/{{createMenu73.response.body.$.id}}
+
+### 17. DELETE รายการที่ไม่มีอยู่ -> 404
+DELETE {{baseUrl}}/999999
